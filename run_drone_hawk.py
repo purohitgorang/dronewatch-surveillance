@@ -5,7 +5,7 @@ import time
 import urllib.request
 import webbrowser
 
-BASE_DIR = r"C:\Users\Animesh\Projects\04-dronewatch"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VENV_PYTHON = os.path.join(BASE_DIR, ".venv", "Scripts", "python.exe")
 
 print("=" * 60)
