@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import List, Optional, Any, Dict
@@ -52,8 +53,18 @@ class ConfigRequest(BaseModel):
     api_key: Optional[str] = None
     confidence_threshold: Optional[float] = 0.50
 
-@app.get("/")
-async def root():
+SIMPLE_UI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "simple_ui.html")
+
+
+@app.get("/", response_class=HTMLResponse)
+@app.get("/ui", response_class=HTMLResponse)
+async def serve_simple_ui():
+    with open(SIMPLE_UI_PATH, "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/info")
+async def root_info():
     return {
         "system": "Drone Hawk X",
         "mode": "Offline Edge Detection",

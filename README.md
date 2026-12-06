@@ -118,14 +118,20 @@ Standard pre-trained vision models (e.g., standard COCO 80-class) trigger unacce
 * Node.js 18+
 * Optional: NVIDIA GPU with CUDA 12.x for hardware acceleration (CPU supported out of the box)
 
-### 2. Turnkey Launcher (Windows)
-Double-click [`run_dronewatch.bat`](run_dronewatch.bat):
-```bash
-run_dronewatch.bat
-```
-* **Tactical HUD:** `http://localhost:5173`
-* **Interactive OpenAPI Docs:** `http://localhost:8000/docs`
-* **System Health Endpoint:** `http://localhost:8000/status`
+### 2. Turnkey Launchers (Windows)
+* **Simple Zero-Build UI (Recommended, Single Process):** Double-click [`run_simple_ui.bat`](run_simple_ui.bat):
+  ```bash
+  run_simple_ui.bat
+  ```
+  * **Simple Web UI:** `http://localhost:8000` (or `/ui`)
+  * **Interactive OpenAPI Docs:** `http://localhost:8000/docs`
+  * **System Health Endpoint:** `http://localhost:8000/status`
+
+* **Full React 19 + Vite Tactical HUD:** Double-click [`run_dronewatch.bat`](run_dronewatch.bat):
+  ```bash
+  run_dronewatch.bat
+  ```
+  * **React Tactical HUD:** `http://localhost:5173`
 
 ### 3. Run Benchmark Suite
 ```bash
