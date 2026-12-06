@@ -3,256 +3,664 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drone Hawk X — Simple Edge AI UI</title>
+<title>Drone Hawk</title>
 <style>
   :root {
-    --bg: #0b101b;
-    --panel: #131b2e;
-    --panel2: #19233b;
-    --border: #263455;
-    --text: #e6edf7;
-    --muted: #93a4c3;
-    --accent: #4f8cff;
-    --ok: #22c55e;
-    --warn: #f59e0b;
+    --bg: #000000;
+    --surface: #0a0a0c;
+    --surface-2: #111114;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-hover: rgba(255, 255, 255, 0.22);
+    --text: #fafafa;
+    --muted: #71717a;
+    --dim: #a1a1aa;
+    --ok: #10b981;
     --danger: #ef4444;
+    --warn: #f59e0b;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
   }
-  header {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap;
-  }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; flex-wrap: wrap; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-    font-size: 0.78rem; font-weight: 600; background: var(--panel2); border: 1px solid var(--border);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .dot.ready { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-  .dot.alert { background: var(--danger); box-shadow: 0 0 8px var(--danger); animation: pulse 0.9s infinite; }
-  .dot.off { background: var(--warn); }
-  @keyframes pulse { 50% { opacity: 0.35; } }
-  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  button, input, a { font: inherit; color: inherit; }
   button {
-    cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text);
-    padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 0.84rem; transition: 0.15s;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.15s, background 0.15s, opacity 0.15s;
   }
-  button:hover:not(:disabled) { border-color: var(--accent); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-on { background: #14532d; border-color: var(--ok); color: #dcfce7; }
-  .btn-off { background: #450a0a; border-color: var(--danger); color: #fee2e2; }
-  .btn-prim { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .mobile-tabs { display: none; background: var(--panel); border-bottom: 1px solid var(--border); }
-  .mobile-tabs button { flex: 1; border: none; border-radius: 0; padding: 10px; background: transparent; color: var(--muted); }
-  .mobile-tabs button.active { color: var(--text); border-bottom: 2px solid var(--accent); }
-  main { flex: 1; display: grid; grid-template-columns: 1fr 390px; min-height: 0; }
-  .stage-pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); padding: 14px; gap: 12px; }
-  .mode-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-  .mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .mode-tabs button.active { background: #172554; border-color: var(--accent); color: #fff; }
-  .viewport-card {
-    flex: 1; min-height: 360px; background: #060912; border: 1px solid var(--border); border-radius: 12px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    position: relative; overflow: hidden; padding: 12px;
+  button:hover:not(:disabled) { border-color: var(--border-hover); background: var(--surface-2); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .btn-primary {
+    background: #fafafa;
+    color: #000000;
+    border-color: #fafafa;
+    font-weight: 600;
   }
-  .media-wrap { position: relative; max-width: 100%; max-height: 64vh; display: inline-block; }
+  .btn-primary:hover:not(:disabled) { background: #e4e4e7; border-color: #e4e4e7; }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); border-color: var(--danger); }
+
+  /* Top bar (52px) */
+  header {
+    height: 54px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.ready { background: var(--ok); }
+  .dot.alert { background: var(--danger); animation: pulse 0.9s infinite; }
+  .dot.off { background: var(--warn); }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .badge-count {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--dim);
+  }
+
+  /* Center stage */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 20px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+  .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+  }
+  .segmented button.active {
+    background: #18181b;
+    color: var(--text);
+  }
+  .quick-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--dim);
+    background: transparent;
+  }
+  .chip:hover:not(:disabled) { color: var(--text); }
+
+  /* Viewport */
+  .viewport-shell {
+    flex: 1;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .viewport-shell.dragover { border-color: #fafafa; background: #111115; }
+  .viewport-shell.state-breach { border-color: rgba(239, 68, 68, 0.55); }
+  .viewport-shell.state-clear { border-color: rgba(16, 185, 129, 0.35); }
+  .viewport-shell.state-spoof { border-color: rgba(245, 158, 11, 0.5); }
+
+  .stage {
+    flex: 1;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 16px;
+    background: #030304;
+  }
+  .dropzone {
+    text-align: center;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+  }
+  .drop-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface);
+    display: grid; place-items: center; color: var(--dim);
+  }
+  .drop-icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+  .drop-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .drop-sub { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .drop-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+
+  .media-wrap {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    max-height: 64vh;
+  }
   .media-wrap img, .media-wrap video {
-    display: block; max-width: 100%; max-height: 62vh; border-radius: 8px; object-fit: contain;
+    display: block;
+    max-width: 100%;
+    max-height: 62vh;
+    border-radius: 8px;
+    object-fit: contain;
   }
   #overlay {
-    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
-  .verdict-bar {
-    width: 100%; padding: 10px 14px; border-radius: 10px; background: var(--panel);
-    border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    font-size: 0.88rem;
+
+  .verdict-strip {
+    height: 44px;
+    padding: 0 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
   }
-  .verdict-bar.breach { background: #3f0d12; border-color: var(--danger); }
-  .verdict-bar.clear { background: #0c2e1c; border-color: var(--ok); }
-  .verdict-bar.spoof { background: #422006; border-color: var(--warn); }
-  .drop-bar {
-    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px;
-    background: var(--panel); border: 1px dashed var(--border); border-radius: 10px;
+  .verdict-left { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .verdict-right { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .text-ok { color: var(--ok); font-weight: 600; }
+  .text-danger { color: #f87171; font-weight: 600; }
+  .text-warn { color: var(--warn); font-weight: 600; }
+
+  /* Slide-over Drawer */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 90;
   }
-  .sample-strip {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px;
-    max-height: 205px; overflow-y: auto; padding-right: 4px;
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: -420px;
+    width: 400px;
+    max-width: 94vw;
+    height: 100%;
+    background: #060608;
+    border-left: 1px solid var(--border);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transition: right 0.22s ease;
   }
-  .sample-btn {
-    text-align: left; padding: 8px 10px; border-radius: 9px; background: var(--panel); border: 1px solid var(--border);
+  .drawer.open { right: 0; }
+  .drawer-head {
+    height: 54px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  .sample-btn small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; font-size: 0.72rem; }
-  .dash-pane { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--bg); }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
-  .card h3 { margin: 0 0 10px; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; }
-  .preset-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-  .field { margin-bottom: 11px; }
+  .drawer-tabs { display: flex; gap: 4px; }
+  .drawer-tabs button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+  }
+  .drawer-tabs button.active { background: var(--surface-2); color: var(--text); }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .section {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    background: var(--surface);
+  }
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .preset-btn { justify-content: center; font-size: 12px; padding: 7px 6px; }
+  .preset-btn.active { border-color: #fafafa; background: #18181b; }
+  .field { margin-bottom: 14px; }
   .field:last-child { margin-bottom: 0; }
-  .field-head { display: flex; justify-content: space-between; font-size: 0.83rem; font-weight: 600; margin-bottom: 3px; }
-  .help { font-size: 0.74rem; color: var(--muted); line-height: 1.35; margin-bottom: 5px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
-  .log-item {
-    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 0.77rem;
+  .field-row { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+  .help { font-size: 11.5px; color: var(--muted); line-height: 1.4; margin-bottom: 6px; }
+  input[type=range] { width: 100%; accent-color: #fafafa; }
+
+  .list-col { display: flex; flex-direction: column; gap: 6px; }
+  .log-row {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
   }
-  .log-item strong { color: #fca5a5; }
-  @media (max-width: 920px) {
-    .mobile-tabs { display: flex; }
-    main { grid-template-columns: 1fr; }
-    .stage-pane, .dash-pane { display: none; }
-    .stage-pane.active, .dash-pane.active { display: flex; }
-    .stage-pane { border-right: none; }
+  .sample-row {
+    width: 100%;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--bg);
+    font-size: 12px;
+  }
+  .sample-tag { font-size: 11px; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    header { padding: 0 12px; }
+    main { padding: 12px; }
+    .status-inline span:last-child { display: none; }
   }
 </style>
 </head>
 <body>
+
 <header>
-  <div class="brand">
-    <span>🦅 Drone Hawk X</span>
-    <span class="pill"><span id="statusDot" class="dot"></span><span id="statusText">Checking...</span></span>
-    <span class="pill" id="devicePill">Hardware: —</span>
+  <div class="brand-wrap">
+    <span class="brand">DRONE HAWK</span>
+    <span class="status-inline">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Connecting</span>
+    </span>
   </div>
-  <div class="header-right">
-    <span class="pill" id="latencyPill">Latency: —</span>
-    <button id="camPowerBtn" class="btn-on" onclick="toggleWebcam()">Turn ON Live Camera</button>
-    <a href="/docs" target="_blank" style="text-decoration:none;"><button>API Docs</button></a>
+  <div class="header-actions">
+    <button id="camBtn" class="btn-primary" onclick="toggleWebcam()">
+      <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      <span id="camBtnLabel">Start Camera</span>
+    </button>
+    <button onclick="openDrawer('logs')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Logs</span>
+      <span id="logCount" class="badge-count">0</span>
+    </button>
+    <button aria-label="Settings" onclick="openDrawer('settings')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </div>
 </header>
 
-<div class="mobile-tabs">
-  <button id="tabStage" class="active" onclick="switchMobile('stage')">🎯 Detection View</button>
-  <button id="tabDash" onclick="switchMobile('dash')">🎛️ Controls &amp; Logs</button>
-</div>
-
 <main>
-  <section id="stagePane" class="stage-pane active">
-    <div class="mode-bar">
-      <div class="mode-tabs">
-        <button id="btnModeImg" class="active" onclick="setMode('image')">📷 Image Check</button>
-        <button id="btnModeCam" onclick="setMode('webcam')">🎥 Live Webcam</button>
-        <button id="btnModeVid" onclick="setMode('video')">🎬 Video Scan</button>
+  <div class="stage-top">
+    <div class="segmented">
+      <button id="modeImg" class="active" onclick="setMode('image')">Image</button>
+      <button id="modeCam" onclick="setMode('webcam')">Camera</button>
+      <button id="modeVid" onclick="setMode('video')">Video</button>
+    </div>
+
+    <div class="quick-row">
+      <button class="chip" onclick="runSampleImage('drone_phantom.jpg')">Test Drone</button>
+      <button class="chip" onclick="runSampleImage('distractor_seagull.jpg')">Test Bird</button>
+      <button class="chip" onclick="processVideo('drone_flight_transit.mp4')">Test Flight Video</button>
+    </div>
+  </div>
+
+  <div id="viewportShell" class="viewport-shell" ondragover="onDrag(event, true)" ondragleave="onDrag(event, false)" ondrop="onDrop(event)">
+    <div class="stage">
+      <div id="emptyState" class="dropzone">
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div id="dropTitle" class="drop-title">Drop an image or upload to scan</div>
+        <div id="dropSub" class="drop-sub">Runs 100% locally on your GPU/CPU with zero cloud uploads.</div>
+        <div class="drop-actions">
+          <button class="btn-primary" onclick="triggerPrimaryUpload()">Choose File</button>
+          <button id="snapBtn" onclick="document.getElementById('snapInput').click()">Snap Photo</button>
+          <button id="resetBtn" style="display:none;" onclick="resetStage()">Clear</button>
+        </div>
       </div>
-      <span id="modeHint" style="font-size:0.8rem;color:var(--muted);">Upload an image or click a sample below</span>
-    </div>
 
-    <div id="imageControls" class="drop-bar">
-      <input type="file" id="imgInput" accept="image/*" style="flex:1;color:var(--muted);" onchange="scanUploadedImage(this.files[0])">
-      <label style="cursor:pointer;">
-        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="scanUploadedImage(this.files[0])">
-        <span style="display:inline-block;padding:7px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);font-size:0.84rem;font-weight:600;">📱 Snap Photo</span>
-      </label>
-      <button class="btn-prim" onclick="if(document.getElementById('imgInput').files[0]) scanUploadedImage(document.getElementById('imgInput').files[0])">Scan Image</button>
-    </div>
-
-    <div id="videoControls" class="drop-bar" style="display:none;">
-      <input type="file" id="vidInput" accept="video/mp4,video/*" style="flex:1;color:var(--muted);">
-      <button class="btn-prim" onclick="processUploadedVideo()">Process Video</button>
-    </div>
-
-    <div id="viewport" class="viewport-card">
-      <div id="emptyState" style="text-align:center;color:var(--muted);max-width:420px;">
-        <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
-        Upload a drone photo, click <b>Turn ON Live Camera</b>, or pick one of the built-in test samples below to run YOLOv8 locally.
-      </div>
       <div id="mediaWrap" class="media-wrap" style="display:none;">
-        <img id="previewImg" alt="Detection preview" style="display:none;">
+        <img id="previewImg" alt="Preview" style="display:none;">
         <video id="webcamVid" autoplay playsinline muted style="display:none;"></video>
         <video id="resultVid" controls style="display:none;"></video>
         <canvas id="overlay"></canvas>
       </div>
     </div>
 
-    <div id="verdictBar" class="verdict-bar">
-      <span id="verdictText">Status: Waiting for input</span>
-      <span id="verdictMeta" style="color:var(--muted);font-size:0.8rem;">0 detections</span>
+    <div class="verdict-strip">
+      <div class="verdict-left">
+        <span id="verdictText" style="color:var(--dim);">Waiting for input</span>
+      </div>
+      <div class="verdict-right">
+        <span id="verdictMeta">—</span>
+        <button id="clearViewBtn" style="display:none;padding:3px 9px;font-size:11.5px;" onclick="resetStage()">New Scan</button>
+      </div>
     </div>
+  </div>
 
-    <div id="samplesArea">
-      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;">
-        <span id="samplesTitle">Quick Test Samples (Drones &amp; Distractors)</span>
-        <span>100% Local YOLOv8</span>
-      </div>
-      <div id="sampleStrip" class="sample-strip"></div>
-    </div>
-  </section>
-
-  <aside id="dashPane" class="dash-pane">
-    <div class="card">
-      <h3>1. Sensitivity Presets <span style="font-size:0.74rem;color:var(--muted)">One-click</span></h3>
-      <div class="preset-row">
-        <button onclick="applyPreset(0.30, 4)">🔍 Sensitive</button>
-        <button onclick="applyPreset(0.50, 3)">⚖️ Balanced</button>
-        <button onclick="applyPreset(0.70, 2)">🛡️ Strict</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>2. Detection Settings <span style="font-size:0.74rem;color:var(--ok)">Instant</span></h3>
-      <div class="field">
-        <div class="field-head"><span>Confidence Threshold</span><span id="valConf">0.50</span></div>
-        <div class="help">Minimum certainty required before flagging a drone. Higher = fewer false alarms. Lower = catches tiny/distant drones.</div>
-        <input id="confRange" type="range" min="0.15" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('valConf').textContent=Number(this.value).toFixed(2)">
-      </div>
-      <div class="field">
-        <div class="field-head"><span>Live Webcam Scan Speed</span><span id="valFps">3 FPS</span></div>
-        <div class="help">How many webcam frames per second are analyzed. 2–4 FPS keeps CPU/GPU cool while catching drones smoothly.</div>
-        <input id="fpsRange" type="range" min="1" max="5" step="1" value="3" oninput="document.getElementById('valFps').textContent=this.value+' FPS'; restartCamTimerIfRunning()">
-      </div>
-      <div class="field">
-        <label style="display:flex;align-items:center;gap:8px;font-size:0.83rem;cursor:pointer;">
-          <input type="checkbox" id="soundToggle">
-          <span>🔊 Play soft alert beep when a drone is detected</span>
-        </label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>3. Quick Benchmark Check</h3>
-      <div class="help">Verify the model in one click with a real drone vs. a bird distractor.</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button onclick="runSampleImage('drone_phantom.jpg')">🚁 Test Drone</button>
-        <button onclick="runSampleImage('distractor_seagull.jpg')">🕊️ Test Bird</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>4. Detection Ledger <button onclick="clearLogs()" style="padding:3px 8px;font-size:0.74rem;">Clear</button></h3>
-      <div id="logList" class="log-list">
-        <div class="help">No detections logged yet.</div>
-      </div>
-    </div>
-  </aside>
+  <input type="file" id="imgInput" accept="image/*" style="display:none;" onchange="scanUploadedImage(this.files[0]); this.value='';">
+  <input type="file" id="snapInput" accept="image/*" capture="environment" style="display:none;" onchange="scanUploadedImage(this.files[0]); this.value='';">
+  <input type="file" id="vidInput" accept="video/mp4,video/*" style="display:none;" onchange="processVideo(null, this.files[0]); this.value='';">
 </main>
+
+<div id="backdrop" class="backdrop" onclick="closeDrawer()"></div>
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-tabs">
+      <button id="tabSettings" class="active" onclick="switchDrawerTab('settings')">Settings</button>
+      <button id="tabLogs" onclick="switchDrawerTab('logs')">Logs &amp; Samples</button>
+    </div>
+    <button style="padding:5px 9px;" onclick="closeDrawer()">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="drawer-body">
+    <div id="panelSettings">
+      <div class="section">
+        <div class="section-title">Sensitivity Preset</div>
+        <div class="preset-grid">
+          <button id="preSens" class="preset-btn" onclick="applyPreset(0.30, 4, 'preSens')">Sensitive</button>
+          <button id="preBal" class="preset-btn active" onclick="applyPreset(0.50, 3, 'preBal')">Balanced</button>
+          <button id="preStrict" class="preset-btn" onclick="applyPreset(0.70, 2, 'preStrict')">Strict</button>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:12px;">
+        <div class="section-title">Model &amp; Camera Tuning</div>
+        <div class="field">
+          <div class="field-row"><span>Confidence Threshold</span><span id="valConf">0.50</span></div>
+          <div class="help">Higher values reduce false alarms; lower values detect smaller or distant drones.</div>
+          <input id="confRange" type="range" min="0.15" max="0.90" step="0.05" value="0.50" oninput="onConfChange(this.value)">
+        </div>
+        <div class="field">
+          <div class="field-row"><span>Live Scan Speed</span><span id="valFps">3 FPS</span></div>
+          <div class="help">Webcam frames analyzed per second.</div>
+          <input id="fpsRange" type="range" min="1" max="5" step="1" value="3" oninput="onFpsChange(this.value)">
+        </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+            <input type="checkbox" id="soundToggle">
+            <span>Audio alert on drone detection</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:12px;">
+        <div class="section-title">System</div>
+        <div id="sysDevice" style="font-size:12.5px;color:var(--dim);">Device: —</div>
+        <div id="sysEngine" style="font-size:12px;color:var(--muted);margin-top:4px;">Engine: YOLOv8n-Drone</div>
+      </div>
+    </div>
+
+    <div id="panelLogs" style="display:none;">
+      <div class="section">
+        <div class="section-title">
+          <span>Detection Ledger</span>
+          <button style="padding:3px 8px;font-size:11px;" onclick="clearLogs()">Clear</button>
+        </div>
+        <div id="logList" class="list-col">
+          <div class="help" style="margin:0;">No detections recorded yet.</div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:12px;">
+        <div class="section-title">Benchmark Videos</div>
+        <div id="videoSamples" class="list-col"></div>
+      </div>
+
+      <div class="section" style="margin-top:12px;">
+        <div class="section-title">All Image Samples (16)</div>
+        <div id="imageSamples" class="list-col"></div>
+      </div>
+    </div>
+  </div>
+</aside>
 
 <script>
 let mode = 'image';
 let camStream = null;
 let camTimer = null;
 let camBusy = false;
-let sampleImages = [];
-let sampleVideos = [];
 let audioCtx = null;
-
-function switchMobile(tab) {
-  document.getElementById('stagePane').classList.toggle('active', tab === 'stage');
-  document.getElementById('dashPane').classList.toggle('active', tab === 'dash');
-  document.getElementById('tabStage').classList.toggle('active', tab === 'stage');
-  document.getElementById('tabDash').classList.toggle('active', tab === 'dash');
-}
 
 function getConf() { return Number(document.getElementById('confRange').value); }
 function getFps() { return Number(document.getElementById('fpsRange').value); }
 
-function applyPreset(conf, fps) {
+function onConfChange(v) {
+  document.getElementById('valConf').textContent = Number(v).toFixed(2);
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+}
+function onFpsChange(v) {
+  document.getElementById('valFps').textContent = v + ' FPS';
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  restartCamTimer();
+}
+function applyPreset(conf, fps, id) {
   document.getElementById('confRange').value = conf;
   document.getElementById('valConf').textContent = conf.toFixed(2);
   document.getElementById('fpsRange').value = fps;
   document.getElementById('valFps').textContent = fps + ' FPS';
-  restartCamTimerIfRunning();
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  restartCamTimer();
+}
+
+function openDrawer(tab) {
+  switchDrawerTab(tab);
+  document.getElementById('backdrop').classList.add('open');
+  const d = document.getElementById('drawer');
+  d.classList.add('open');
+  d.setAttribute('aria-hidden', 'false');
+}
+function closeDrawer() {
+  document.getElementById('backdrop').classList.remove('open');
+  const d = document.getElementById('drawer');
+  d.classList.remove('open');
+  d.setAttribute('aria-hidden', 'true');
+}
+function switchDrawerTab(tab) {
+  const isSet = tab === 'settings';
+  document.getElementById('tabSettings').classList.toggle('active', isSet);
+  document.getElementById('tabLogs').classList.toggle('active', !isSet);
+  document.getElementById('panelSettings').style.display = isSet ? 'block' : 'none';
+  document.getElementById('panelLogs').style.display = isSet ? 'none' : 'block';
+}
+
+function setMode(next) {
+  mode = next;
+  document.getElementById('modeImg').classList.toggle('active', mode === 'image');
+  document.getElementById('modeCam').classList.toggle('active', mode === 'webcam');
+  document.getElementById('modeVid').classList.toggle('active', mode === 'video');
+  if (mode !== 'webcam' && camStream) stopWebcam();
+  resetStage();
+}
+
+function triggerPrimaryUpload() {
+  if (mode === 'video') document.getElementById('vidInput').click();
+  else if (mode === 'webcam') toggleWebcam();
+  else document.getElementById('imgInput').click();
+}
+
+function resetStage() {
+  if (camStream && mode !== 'webcam') stopWebcam();
+  clearCanvas();
+  document.getElementById('mediaWrap').style.display = 'none';
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('clearViewBtn').style.display = 'none';
+  document.getElementById('viewportShell').className = 'viewport-shell';
+  document.getElementById('verdictText').className = '';
+  document.getElementById('verdictText').style.color = 'var(--dim)';
+  document.getElementById('verdictText').textContent = 'Waiting for input';
+  document.getElementById('verdictMeta').textContent = '—';
+
+  const snap = document.getElementById('snapBtn');
+  if (mode === 'video') {
+    document.getElementById('dropTitle').textContent = 'Drop an MP4 video or choose a file';
+    document.getElementById('dropSub').textContent = 'Annotates every frame with trajectories and speed telemetry.';
+    snap.style.display = 'none';
+  } else if (mode === 'webcam') {
+    document.getElementById('dropTitle').textContent = 'Live Camera Detection';
+    document.getElementById('dropSub').textContent = 'Click Start Camera in the top right to begin local monitoring.';
+    snap.style.display = 'none';
+  } else {
+    document.getElementById('dropTitle').textContent = 'Drop an image or upload to scan';
+    document.getElementById('dropSub').textContent = 'Runs 100% locally on your GPU/CPU with zero cloud uploads.';
+    snap.style.display = 'inline-flex';
+  }
+}
+
+function showMedia(kind) {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('mediaWrap').style.display = 'inline-block';
+  document.getElementById('previewImg').style.display = kind === 'img' ? 'block' : 'none';
+  document.getElementById('webcamVid').style.display = kind === 'cam' ? 'block' : 'none';
+  document.getElementById('resultVid').style.display = kind === 'vid' ? 'block' : 'none';
+  document.getElementById('clearViewBtn').style.display = kind === 'cam' ? 'none' : 'inline-flex';
+}
+
+function onDrag(e, active) {
+  e.preventDefault();
+  document.getElementById('viewportShell').classList.toggle('dragover', active);
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('viewportShell').classList.remove('dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  if (file.type.startsWith('video/')) processVideo(null, file);
+  else scanUploadedImage(file);
+}
+
+function clearCanvas() {
+  const c = document.getElementById('overlay');
+  c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+
+function drawDetections(el, result) {
+  const c = document.getElementById('overlay');
+  const w = el.clientWidth || 640;
+  const h = el.clientHeight || 360;
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  const items = (result.tracks && result.tracks.length) ? result.tracks : (result.all_detections || result.detections || []);
+  items.forEach(d => {
+    if (!d.box_norm) return;
+    const [ymin, xmin, ymax, xmax] = d.box_norm;
+    const x = xmin * w, y = ymin * h, bw = (xmax - xmin) * w, bh = (ymax - ymin) * h;
+
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, bw, bh);
+
+    // Crisp corner brackets
+    const k = Math.max(8, Math.min(18, bw * 0.2, bh * 0.2));
+    ctx.strokeStyle = '#fafafa';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y + k); ctx.lineTo(x, y); ctx.lineTo(x + k, y);
+    ctx.moveTo(x + bw - k, y); ctx.lineTo(x + bw, y); ctx.lineTo(x + bw, y + k);
+    ctx.moveTo(x, y + bh - k); ctx.lineTo(x, y + bh); ctx.lineTo(x + k, y + bh);
+    ctx.moveTo(x + bw - k, y + bh); ctx.lineTo(x + bw, y + bh); ctx.lineTo(x + bw, y + bh - k);
+    ctx.stroke();
+
+    const pct = Math.round((d.confidence || 0) * 100);
+    const label = `${d.drone_name || 'UAV'} · ${pct}%`;
+    ctx.font = '600 12px Inter, system-ui, sans-serif';
+    const tw = ctx.measureText(label).width + 12;
+    const ly = Math.max(22, y);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.92)';
+    ctx.fillRect(x, ly - 22, tw, 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, x + 6, ly - 7);
+  });
 }
 
 function beepAlert() {
@@ -260,113 +668,55 @@ function beepAlert() {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine'; osc.frequency.value = 880;
-    gain.gain.value = 0.06;
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+    const g = audioCtx.createGain();
+    osc.frequency.value = 880; g.gain.value = 0.05;
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.11);
   } catch {}
 }
 
-function setMode(nextMode) {
-  mode = nextMode;
-  document.getElementById('btnModeImg').classList.toggle('active', mode === 'image');
-  document.getElementById('btnModeCam').classList.toggle('active', mode === 'webcam');
-  document.getElementById('btnModeVid').classList.toggle('active', mode === 'video');
-  document.getElementById('imageControls').style.display = mode === 'image' ? 'flex' : 'none';
-  document.getElementById('videoControls').style.display = mode === 'video' ? 'flex' : 'none';
-  document.getElementById('samplesArea').style.display = mode === 'webcam' ? 'none' : 'block';
-
-  if (mode !== 'webcam' && camStream) stopWebcam();
-  document.getElementById('modeHint').textContent =
-    mode === 'image' ? 'Upload an image or click a sample below' :
-    mode === 'webcam' ? 'Live camera monitoring (runs locally in your browser -> FastAPI)' :
-    'Upload an MP4 or test a benchmark video below';
-  renderSamples();
-}
-
-function clearCanvas() {
-  const c = document.getElementById('overlay');
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-}
-
-function showMedia(type) {
-  document.getElementById('emptyState').style.display = 'none';
-  document.getElementById('mediaWrap').style.display = 'inline-block';
-  document.getElementById('previewImg').style.display = type === 'img' ? 'block' : 'none';
-  document.getElementById('webcamVid').style.display = type === 'cam' ? 'block' : 'none';
-  document.getElementById('resultVid').style.display = type === 'vid' ? 'block' : 'none';
-}
-
-function drawDetections(el, result) {
-  const canvas = document.getElementById('overlay');
-  const w = el.clientWidth || 640;
-  const h = el.clientHeight || 360;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
-
-  const items = (result.tracks && result.tracks.length) ? result.tracks : (result.all_detections || result.detections || []);
-  items.forEach((d) => {
-    if (!d.box_norm) return;
-    const [ymin, xmin, ymax, xmax] = d.box_norm;
-    const x = xmin * w, y = ymin * h, bw = (xmax - xmin) * w, bh = (ymax - ymin) * h;
-
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, bw, bh);
-
-    const pct = Math.round((d.confidence || 0) * 100);
-    const label = `${d.drone_name || 'Drone'} ${pct}%` + (d.distance_m ? ` · ${d.distance_m}m` : '');
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    const tw = ctx.measureText(label).width + 12;
-    const ly = Math.max(22, y);
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
-    ctx.fillRect(x, ly - 22, tw, 22);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(label, x + 6, ly - 6);
-  });
-}
-
 function updateVerdict(res) {
-  const bar = document.getElementById('verdictBar');
+  const shell = document.getElementById('viewportShell');
   const txt = document.getElementById('verdictText');
   const meta = document.getElementById('verdictMeta');
   const dot = document.getElementById('statusDot');
-  if (res.inference_ms !== undefined) {
-    document.getElementById('latencyPill').textContent = `Latency: ${res.inference_ms} ms`;
-  }
+  txt.style.color = '';
 
   if (res.detected) {
     const info = res.data || {};
-    bar.className = 'verdict-bar breach';
+    shell.className = 'viewport-shell state-breach';
     dot.className = 'dot alert';
-    txt.textContent = `🚨 DRONE DETECTED: ${info.drone_name || 'UAV'} (${Math.round((info.confidence || 0) * 100)}%)`;
-    meta.textContent = `${res.inference_ms || '?'} ms · ${res.device || ''}`;
+    txt.className = 'text-danger';
+    txt.textContent = `Drone Detected · ${info.drone_name || 'UAV'} (${Math.round((info.confidence || 0) * 100)}%)`;
+    meta.textContent = `${res.inference_ms ?? '?'} ms`;
     beepAlert();
   } else if (res.anti_spoof_rejections && res.anti_spoof_rejections.length) {
-    bar.className = 'verdict-bar spoof';
+    shell.className = 'viewport-shell state-spoof';
     dot.className = 'dot ready';
-    txt.textContent = '🛡️ SPOOF BLOCKED: Screen presentation attack rejected';
-    meta.textContent = `${res.inference_ms || '?'} ms`;
+    txt.className = 'text-warn';
+    txt.textContent = 'Spoof Blocked · Screen replay rejected';
+    meta.textContent = `${res.inference_ms ?? '?'} ms`;
   } else {
-    bar.className = 'verdict-bar clear';
+    shell.className = 'viewport-shell state-clear';
     dot.className = 'dot ready';
-    txt.textContent = '✅ AIRSPACE CLEAR (No drone detected)';
-    meta.textContent = `${res.inference_ms || '?'} ms`;
+    txt.className = 'text-ok';
+    txt.textContent = 'Airspace Clear';
+    meta.textContent = `${res.inference_ms ?? '?'} ms`;
   }
 }
 
 async function scanUploadedImage(file) {
   if (!file) return;
-  setMode('image');
+  closeDrawer();
+  mode = 'image';
+  document.getElementById('modeImg').classList.add('active');
+  document.getElementById('modeCam').classList.remove('active');
+  document.getElementById('modeVid').classList.remove('active');
   showMedia('img');
   clearCanvas();
   const img = document.getElementById('previewImg');
   img.src = URL.createObjectURL(file);
-  document.getElementById('verdictText').textContent = 'Scanning image...';
+  document.getElementById('verdictText').textContent = 'Scanning...';
 
   const fd = new FormData();
   fd.append('file', file);
@@ -379,7 +729,12 @@ async function scanUploadedImage(file) {
 }
 
 async function runSampleImage(filename) {
-  setMode('image');
+  closeDrawer();
+  mode = 'image';
+  document.getElementById('modeImg').classList.add('active');
+  document.getElementById('modeCam').classList.remove('active');
+  document.getElementById('modeVid').classList.remove('active');
+  if (camStream) stopWebcam();
   showMedia('img');
   clearCanvas();
   const img = document.getElementById('previewImg');
@@ -394,25 +749,31 @@ async function runSampleImage(filename) {
   refreshStatusAndLogs();
 }
 
-async function processUploadedVideo(sampleFilename=null) {
-  const input = document.getElementById('vidInput');
+async function processVideo(sampleFilename=null, file=null) {
+  closeDrawer();
+  mode = 'video';
+  document.getElementById('modeImg').classList.remove('active');
+  document.getElementById('modeCam').classList.remove('active');
+  document.getElementById('modeVid').classList.add('active');
+  if (camStream) stopWebcam();
+
   let url = `/api/process-video?conf=${getConf()}`;
   const opts = { method: 'POST' };
   if (sampleFilename) {
     url += `&sample_filename=${encodeURIComponent(sampleFilename)}`;
-  } else if (input.files[0]) {
+  } else if (file) {
     const fd = new FormData();
-    fd.append('file', input.files[0]);
+    fd.append('file', file);
     opts.body = fd;
   } else {
     return;
   }
 
-  setMode('video');
   clearCanvas();
-  document.getElementById('verdictBar').className = 'verdict-bar';
-  document.getElementById('verdictText').textContent = 'Processing video frames on YOLOv8... (please wait)';
-  document.getElementById('verdictMeta').textContent = '';
+  document.getElementById('viewportShell').className = 'viewport-shell';
+  document.getElementById('verdictText').className = '';
+  document.getElementById('verdictText').textContent = 'Processing video frames...';
+  document.getElementById('verdictMeta').textContent = 'Please wait';
 
   const res = await fetch(url, opts);
   const data = await res.json();
@@ -424,37 +785,36 @@ async function processUploadedVideo(sampleFilename=null) {
     vid.play().catch(()=>{});
   }
   const breach = (data.threat_verdict || '').includes('BREACH');
-  document.getElementById('verdictBar').className = 'verdict-bar ' + (breach ? 'breach' : 'clear');
-  document.getElementById('verdictText').textContent = `${data.threat_verdict || 'DONE'} · Acquisition: ${data.acquisition_rate_pct ?? 0}%`;
-  document.getElementById('verdictMeta').textContent = `${data.total_frames || 0} frames · ${data.mean_latency_ms || '?'} ms/frame`;
+  document.getElementById('viewportShell').className = 'viewport-shell ' + (breach ? 'state-breach' : 'state-clear');
+  document.getElementById('verdictText').className = breach ? 'text-danger' : 'text-ok';
+  document.getElementById('verdictText').textContent = `${data.threat_verdict || 'Complete'} · ${data.acquisition_rate_pct ?? 0}% tracked`;
+  document.getElementById('verdictMeta').textContent = `${data.total_frames || 0} frames · ${data.mean_latency_ms || '?'} ms`;
   refreshStatusAndLogs();
 }
 
 async function toggleWebcam() {
-  if (camStream) {
-    stopWebcam();
-  } else {
-    await startWebcam();
-  }
+  if (camStream) stopWebcam();
+  else await startWebcam();
 }
 
 async function startWebcam() {
+  setMode('webcam');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('viewportShell').className = 'viewport-shell state-spoof';
+    document.getElementById('verdictText').className = 'text-warn';
+    document.getElementById('verdictText').textContent = 'Camera requires http://127.0.0.1:8000 (on PC) or HTTPS. Use Image → Snap Photo on phone.';
+    return;
+  }
   try {
-    setMode('webcam');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      document.getElementById('verdictBar').className = 'verdict-bar spoof';
-      document.getElementById('verdictText').textContent = 'Live webcam requires http://127.0.0.1:8000 (on PC) or HTTPS. On phone over HTTP, use Image Check → Snap Photo!';
-      return;
-    }
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
     showMedia('cam');
     const vid = document.getElementById('webcamVid');
     vid.srcObject = camStream;
     await vid.play();
-    const btn = document.getElementById('camPowerBtn');
-    btn.textContent = 'Turn OFF Camera';
-    btn.className = 'btn-off';
-    restartCamTimerIfRunning();
+    const btn = document.getElementById('camBtn');
+    btn.className = 'btn-danger';
+    document.getElementById('camBtnLabel').textContent = 'Stop Camera';
+    restartCamTimer();
   } catch (e) {
     document.getElementById('verdictText').textContent = 'Camera error: ' + e.message;
   }
@@ -462,33 +822,28 @@ async function startWebcam() {
 
 function stopWebcam() {
   if (camTimer) { clearInterval(camTimer); camTimer = null; }
-  if (camStream) {
-    camStream.getTracks().forEach(t => t.stop());
-    camStream = null;
-  }
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   clearCanvas();
-  const btn = document.getElementById('camPowerBtn');
-  btn.textContent = 'Turn ON Live Camera';
-  btn.className = 'btn-on';
+  const btn = document.getElementById('camBtn');
+  btn.className = 'btn-primary';
+  document.getElementById('camBtnLabel').textContent = 'Start Camera';
   document.getElementById('statusDot').className = 'dot ready';
 }
 
-function restartCamTimerIfRunning() {
+function restartCamTimer() {
   if (!camStream) return;
   if (camTimer) clearInterval(camTimer);
-  const ms = Math.round(1000 / getFps());
-  camTimer = setInterval(captureAndDetectFrame, ms);
+  camTimer = setInterval(captureFrame, Math.round(1000 / getFps()));
 }
 
-async function captureAndDetectFrame() {
+async function captureFrame() {
   if (!camStream || camBusy) return;
   const vid = document.getElementById('webcamVid');
   if (!vid.videoWidth) return;
   camBusy = true;
   try {
     const tmp = document.createElement('canvas');
-    tmp.width = vid.videoWidth;
-    tmp.height = vid.videoHeight;
+    tmp.width = vid.videoWidth; tmp.height = vid.videoHeight;
     tmp.getContext('2d').drawImage(vid, 0, 0);
     const blob = await new Promise(r => tmp.toBlob(r, 'image/jpeg', 0.8));
     const fd = new FormData();
@@ -502,30 +857,6 @@ async function captureAndDetectFrame() {
   finally { camBusy = false; }
 }
 
-function renderSamples() {
-  const strip = document.getElementById('sampleStrip');
-  strip.innerHTML = '';
-  if (mode === 'video') {
-    document.getElementById('samplesTitle').textContent = 'Sample Benchmark Videos';
-    sampleVideos.forEach(v => {
-      const b = document.createElement('button');
-      b.className = 'sample-btn';
-      b.innerHTML = `${v.expected === 'BREACH' ? '🚁' : '🕊️'} ${v.name}<small>${v.benchmark_status}</small>`;
-      b.onclick = () => processUploadedVideo(v.filename);
-      strip.appendChild(b);
-    });
-  } else {
-    document.getElementById('samplesTitle').textContent = 'Quick Test Samples (Drones & Distractors)';
-    sampleImages.forEach(s => {
-      const b = document.createElement('button');
-      b.className = 'sample-btn';
-      b.innerHTML = `${s.category === 'drone' ? '🚁' : '🕊️'} ${s.name}<small>${s.type_desc}</small>`;
-      b.onclick = () => runSampleImage(s.filename);
-      strip.appendChild(b);
-    });
-  }
-}
-
 async function refreshStatusAndLogs() {
   try {
     const [sRes, lRes] = await Promise.all([fetch('/status'), fetch('/logs')]);
@@ -533,23 +864,27 @@ async function refreshStatusAndLogs() {
     const logs = await lRes.json();
 
     if (!camStream) document.getElementById('statusDot').className = 'dot ready';
-    document.getElementById('statusText').textContent = st.status === 'ready' ? 'READY' : st.status;
-    document.getElementById('devicePill').textContent = (st.cuda_accelerated ? '⚡ ' : '') + (st.device || 'CPU');
+    document.getElementById('statusText').textContent = `Ready · ${st.device || 'CPU'}`;
+    document.getElementById('sysDevice').textContent = `Device: ${st.device || 'CPU'} (${st.cuda_accelerated ? 'CUDA' : 'CPU'})`;
+    document.getElementById('logCount').textContent = String(logs.length);
 
     const box = document.getElementById('logList');
     if (!logs.length) {
-      box.innerHTML = '<div class="help">No detections logged yet.</div>';
+      box.innerHTML = '<div class="help" style="margin:0;">No detections recorded yet.</div>';
     } else {
-      box.innerHTML = logs.slice(0, 20).map(l => `
-        <div class="log-item">
-          <strong>#${l.id} ${l.drone_name || 'UAV'}</strong> · ${Math.round((l.confidence || 0) * 100)}%
-          <div style="color:var(--muted);margin-top:2px;">${(l.timestamp || '').slice(11, 19)} · ${l.inference_ms || '?'} ms · ${l.device || ''}</div>
+      box.innerHTML = logs.slice(0, 25).map(l => `
+        <div class="log-row">
+          <div>
+            <div style="font-weight:600;color:#fafafa;">#${l.id} ${l.drone_name || 'UAV'}</div>
+            <div style="color:var(--muted);font-size:11px;margin-top:2px;">${(l.timestamp || '').slice(11, 19)} · ${l.inference_ms || '?'} ms</div>
+          </div>
+          <span class="text-danger">${Math.round((l.confidence || 0) * 100)}%</span>
         </div>
       `).join('');
     }
   } catch {
     document.getElementById('statusDot').className = 'dot off';
-    document.getElementById('statusText').textContent = 'OFFLINE';
+    document.getElementById('statusText').textContent = 'Offline';
   }
 }
 
@@ -558,18 +893,31 @@ async function clearLogs() {
   refreshStatusAndLogs();
 }
 
-async function init() {
+async function loadDrawerSamples() {
   try {
     const [iRes, vRes] = await Promise.all([fetch('/api/sample-images'), fetch('/api/sample-videos')]);
-    sampleImages = await iRes.json();
-    sampleVideos = await vRes.json();
-    renderSamples();
+    const imgs = await iRes.json();
+    const vids = await vRes.json();
+
+    document.getElementById('videoSamples').innerHTML = vids.map(v => `
+      <button class="sample-row" onclick="processVideo('${v.filename}')">
+        <span>${v.name}</span>
+        <span class="sample-tag">${v.expected}</span>
+      </button>
+    `).join('');
+
+    document.getElementById('imageSamples').innerHTML = imgs.map(s => `
+      <button class="sample-row" onclick="runSampleImage('${s.filename}')">
+        <span>${s.name}</span>
+        <span class="sample-tag">${s.category}</span>
+      </button>
+    `).join('');
   } catch {}
-  refreshStatusAndLogs();
-  setInterval(refreshStatusAndLogs, 5000);
 }
 
-init();
+loadDrawerSamples();
+refreshStatusAndLogs();
+setInterval(refreshStatusAndLogs, 5000);
 </script>
 </body>
 </html>

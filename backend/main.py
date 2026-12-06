@@ -1,6 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import List, Optional, Any, Dict
@@ -61,6 +61,11 @@ SIMPLE_UI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "simpl
 async def serve_simple_ui():
     with open(SIMPLE_UI_PATH, "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/favicon.ico")
+async def favicon():
+    return Response(status_code=204)
 
 
 @app.get("/api/info")
