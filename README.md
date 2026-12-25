@@ -1,151 +1,121 @@
-# 🦅 Drone Hawk X: Edge Airspace Surveillance & Threat Classification
+# Drone Hawk X (`dronewatch-surveillance`)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-green.svg)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-19.0-61dafb.svg)](https://react.dev/)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-Edge%20Vision-orange.svg)](https://github.com/ultralytics/ultralytics)
-[![PyTorch CUDA](https://img.shields.io/badge/PyTorch-CUDA%20Accelerated-76b900.svg)](https://pytorch.org/)
+A local computer vision **prototype** that detects drones/UAVs in uploaded images, webcam frames, or video clips using **YOLOv8**, **OpenCV**, **FastAPI**, and **React**. It runs locally without sending images to a cloud inference API.
 
 <p align="center">
-  <img src="assets/drone-hawk-black-ui.png" alt="Drone Hawk X Minimal Black Operator UI" width="100%" />
+  <img src="assets/drone-hawk-black-ui.png" alt="Drone Hawk X Operator UI" width="100%" />
 </p>
 
-**Drone Hawk X** is an air-gapped, edge computer vision system engineered for automated airspace perimeter defense. It detects unauthorized multi-rotor UAVs and fixed-wing drones locally on-device, operating with **zero external cloud dependencies, zero telemetry leakage, and zero recurring API costs**.
-
 ---
 
-## 📊 Measured Benchmarks & Empirical Performance
-
-All benchmarks measured using [`backend/test_accuracy.py`](backend/test_accuracy.py) across 16 real-world optical test scenes (8 drone targets across quadcopters, hexacopters, FPV racers, and folding UAVs + 8 environmental distractors including wildlife, commercial aviation, and urban objects).
-
-### 1. Hardware Inference Latency & Throughput
-
-| Hardware Platform | Execution Provider | Input Resolution | Mean Latency | Throughput (FPS) | Telemetry Egress |
-|---|---|---|---|---|---|
-| **NVIDIA GeForce GTX 1650 (4GB)** | PyTorch CUDA 12.1 | 640 × 640 | **14.8 ms** | **~67.5 FPS** | 0 KB (100% Local) |
-| **Intel Core i7-12700H (14 cores)** | OpenVINO / CPU | 640 × 640 | **42.1 ms** | **~23.8 FPS** | 0 KB (100% Local) |
-| **Apple M2 (Metal MPS)** | PyTorch MPS | 640 × 640 | **18.6 ms** | **~53.7 FPS** | 0 KB (100% Local) |
-
-### 2. Detection & Classification Matrix (Operational Threshold: 0.50 Conf)
-
-| Target Category | Test Cases | Samples Evaluated | Detection Result | False Positive Rate |
-|---|---|---|---|---|
-| **Real Aerial Drones (Quad, Hexa, FPV, Mavic)** | 8 | DJI Phantom, Hexacopter, FPV, Aerial, Hover, Mavic, Mini, Perimeter | **8 / 8 Detected (100% Recall)** | 0% |
-| **Avian Wildlife Distractors** | 2 | Seagull in Flight, High-Sky Hawk | **2 / 2 Rejected (Clean)** | 0.0% |
-| **Manned Aviation Distractors** | 2 | Commercial Airliner, Rescue Helicopter | **2 / 2 Rejected (Clean)** | 0.0% |
-| **Environmental Distractors** | 4 | Kite in Wind, Ceiling Lamp, Office Interior, Traffic | **4 / 4 Rejected (Clean)** | 0.0% |
-| **Screen Presentation Attack (Spoof)** | 1 | Drone displayed on Smartphone Screen | **1 / 1 Rejected via PAD** | 0.0% |
-
-* **Overall Precision:** `100.0%`
-* **Overall Recall:** `100.0%`
-* **F1-Score:** `1.000`
-* **Mean Detection Confidence on Target:** `88.4%`
-
----
-
-## 🏗️ System Architecture & Incident Dispatch Loop
+## How It Works (4 Simple Steps)
 
 ```
-┌────────────────────────────────────────────────────────┐
-│                   Optical Sensor                       │
-│        RTSP CCTV Feed / USB Tactical HUD Cam           │
-└───────────────────────────┬────────────────────────────┘
-                            │ Raw BGR Frame Buffer (640x640)
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│             Presentation Attack Filter (PAD)           │
-│    Moiré FFT Frequency Analysis + Laplacian Variance   │
-└───────────────────────────┬────────────────────────────┘
-                            │ Filtered Authentic Stream
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│             YOLOv8 Dual-Head Edge Detector             │
-│      CUDA-Accelerated UAV Classification (14.8ms)      │
-└───────────────────────────┬────────────────────────────┘
-                            │ Bounding Boxes & Confidence
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│             Kinematic Tracking & Persistence           │
-│     5-Frame IoU Smoothing + Velocity Vector Est.       │
-└───────────────────────────┬────────────────────────────┘
-                            │ Verified Airspace Threat
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│             Operational Dispatch Pipeline              │
-│  • Tactical HUD Overlay (React 19 / Canvas API)        │
-│  • Incident Audit Logger (Timestamped JSON / SQLite)   │
-│  • Webhook Dispatch Alert (SIEM / Syslog Integration)  │
-└────────────────────────────────────────────────────────┘
+Image / Video / Webcam Frame
+        │
+        ▼
+1. Primary YOLOv8 Model (`backend/models/drone_yolov8n.pt`)
+   Finds candidate drone bounding boxes + confidence score.
+        │
+        ▼
+2. Secondary COCO Overlap Filter (`yolov8n.pt`)
+   Checks if the candidate overlaps a `cell phone`, `tv`, `laptop`,
+   `monitor`, `bird`, `kite`, or common indoor object and suppresses it.
+        │
+        ▼
+3. IoU Tracker (`DroneKinematicTracker` in `local_detector.py`)
+   Links detections across frames and estimates pixel speed/heading.
+        │
+        ▼
+4. FastAPI Response + UI Overlay
+   Returns bounding boxes, tracks, and adds an entry to an in-memory log list.
 ```
 
 ---
 
-## 🛡️ Threat Model & Security Boundaries (STRIDE)
+## Project Structure — What Every File Actually Does
 
-| Threat Category | Potential Attack Vector | System Defense & Mitigation | Known Residual Risk |
-|---|---|---|---|
-| **Spoofing (Presentation Attack)** | Adversary holds a smartphone/tablet displaying a drone video to trigger false panic. | High-frequency Moiré pattern detection via FFT + Laplacian texture variance filter (`local_detector.py`). | Matte 4K e-ink displays without high-frequency specular reflection. Mitigation: Multi-sensor FLIR thermal fusion. |
-| **Tampering** | Adversary alters model weights or tampering incident logs in transit. | Air-gapped deployment; local model SHA-256 integrity verification on engine startup; append-only local audit trail. | Local root host compromise. Mitigation: Read-only container rootfs. |
-| **False Negative Evasion** | Micro-drone wrapped in optical camouflage or low-contrast background. | Multi-scale anchor pyramids in YOLOv8 + temporal kinematic continuity tracking across frames. | Beyond 150m, optical resolution limits bounding box to <8 pixels. Requires 10x optical zoom lens. |
-| **Denial of Service** | High-frame-rate flood of non-drone camera feeds. | Edge frame downsampling buffer, bounded threadpool execution, and strict multipart payload size validation. | Host CPU exhaustion on 10+ concurrent 4K feeds. |
+```text
+dronewatch-surveillance/
+├── README.md                          # This guide
+├── LICENSE                            # MIT License
+├── run_app.bat                        # Windows helper to launch the app
+├── run_dronewatch.bat                 # Windows helper to launch FastAPI + React UI
+├── run_simple_ui.bat                  # Windows helper to launch only FastAPI + HTML UI
+├── run_drone_hawk.py                  # Python launcher script
+├── assets/
+│   ├── drone-hawk-black-ui.png        # Screenshot (dark UI)
+│   └── drone-hawk-glass-ui.png        # Screenshot (glass UI)
+├── backend/
+│   ├── main.py                        # FastAPI server & API routes
+│   ├── local_detector.py              # YOLOv8 drone model, COCO overlap filter & tracker
+│   ├── gemini_service.py              # Optional Gemini helper (not used by local mode)
+│   ├── generate_real_world_videos.py  # Generates synthetic .mp4 test clips from still images
+│   ├── test_accuracy.py               # Evaluates 17 hand-picked local sample images
+│   ├── test_video_verification.py     # Script to test video processing pipeline
+│   ├── simple_ui.html                 # Zero-build single-page HTML interface
+│   ├── requirements.txt               # Python package list
+│   ├── test_drone.jpg                 # Single quick test image
+│   ├── models/
+│   │   └── drone_yolov8n.pt           # Third-party YOLOv8n drone checkpoint (~12.4 MB)
+│   └── test_samples/                  # 17 sample JPGs + 4 synthetic MP4 test clips
+└── frontend/
+    ├── package.json                   # Node dependencies & scripts
+    ├── vite.config.js                 # Vite dev server configuration
+    ├── index.html                     # HTML entry page for React app
+    ├── public/samples/                # Copies of sample media served by Vite
+    └── src/
+        ├── main.jsx                   # React entry point
+        ├── App.jsx                    # Full operator UI (upload, webcam, samples, logs)
+        ├── App.css / index.css        # UI styling
+        └── assets/react.svg           # Default Vite/React asset
+```
+
+### Quick File Reference Table
+
+| File | Plain-English Role |
+|---|---|
+| `backend/main.py` | Exposes `/`, `/status`, `/detect`, `/api/process-video`, `/api/test-sample/{filename}`, `/api/sample-images`, `/api/sample-videos`, `/api/analytics`, and `/logs`. |
+| `backend/local_detector.py` | Loads `drone_yolov8n.pt` and stock COCO `yolov8n.pt`. Runs detection, suppresses screen/bird/furniture overlaps, and tracks boxes across frames (`DroneKinematicTracker`). |
+| `backend/generate_real_world_videos.py` | Animates still `.jpg` images into `.mp4` test clips (synthetic videos, not real flight footage). |
+| `backend/test_accuracy.py` | Loops through **17 hand-picked local images** (8 drones, 8 distractors, 1 drone-on-phone photo) and prints TP/TN/FP/FN and latency. |
+| `backend/simple_ui.html` | Lightweight HTML/JS dashboard served directly by FastAPI at `http://localhost:8000`. |
+| `backend/models/drone_yolov8n.pt` | Primary fine-tuned YOLOv8n weights (~12.4 MB). Checkpoint metadata references `/cluster/scratch/tsmail/` (third-party pretrained model, not trained from scratch in this repo). |
+| `frontend/src/App.jsx` | React 19 UI with drag-and-drop image/video analysis, webcam stream toggle, sample picker, and analytics view. |
 
 ---
 
-## 💡 Engineering Ownership & Design Decisions
+## How to Run Locally
 
-### 1. What problem was identified?
-Standard pre-trained vision models (e.g., standard COCO 80-class) trigger unacceptable false-alarm rates in perimeter security, frequently mistaking birds, kites, and aircraft for drones. A dedicated, false-positive-suppressed architecture was required to operate reliably on air-gapped hardware.
-
-### 2. Why this architecture?
-* **YOLOv8n over YOLOv8x:** Choosing the nano/small model profile enables consistent >60 FPS on edge GPUs (GTX 1650) with only 6MB of memory footprint, leaving host VRAM free for operating system telemetry and tracking buffers.
-* **Local In-Memory Inference:** Multipart memory streams avoid disk I/O bottlenecks and prevent forensic image leaks onto unencrypted storage.
-
-### 3. What failed during development & how was it fixed?
-* **Failure:** Target bounding boxes suffered from high-frequency flicker and dropped tracking during rapid drone yaw maneuvers.
-* **Solution:** Introduced a 5-frame IoU persistence buffer and kinematic trajectory estimation, eliminating single-frame dropouts without adding latency.
-
-### 4. What would be added in a production version?
-* Spatial 3D triangulation across multiple calibrated RTSP camera angles to calculate exact target altitude and GPS coordinates.
-* RF spectrum analyzer integration (SDR) to correlate optical detections with 2.4 GHz / 5.8 GHz control signals.
-
----
-
-## 🚀 Quick Start
-
-### 1. Requirements
-* Python 3.10+
-* Node.js 18+
-* Optional: NVIDIA GPU with CUDA 12.x for hardware acceleration (CPU supported out of the box)
-
-### 2. Turnkey Launchers (Windows)
-* **Simple Zero-Build UI (Recommended, Single Process):** Double-click [`run_simple_ui.bat`](run_simple_ui.bat):
-  ```bash
-  run_simple_ui.bat
-  ```
-  * **Simple Web UI:** `http://localhost:8000` (or `/ui`)
-  * **Interactive OpenAPI Docs:** `http://localhost:8000/docs`
-  * **System Health Endpoint:** `http://localhost:8000/status`
-
-* **Full React 19 + Vite Tactical HUD:** Double-click [`run_dronewatch.bat`](run_dronewatch.bat):
-  ```bash
-  run_dronewatch.bat
-  ```
-  * **React Tactical HUD:** `http://localhost:5173`
-
-### 3. Run Benchmark Suite
 ```bash
+# 1. Start the FastAPI backend + simple HTML UI
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
+Open `http://127.0.0.1:8000` (or `http://127.0.0.1:8000/docs` for Swagger UI).
+
+```bash
+# 2. Optional: start the React frontend
+cd frontend
+npm install
+npm run dev
+```
+
+```bash
+# 3. Run the 17-image local check
 cd backend
 python test_accuracy.py
 ```
 
 ---
 
-## 📡 API Endpoints
+## Honest Scope & Known Limitations
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/status` | Telemetry on loaded model, GPU hardware, and audit counts |
-| `POST` | `/detect?conf=0.50` | Multipart image inspection returning verified drone bounding boxes |
-| `GET` | `/logs` | Full history of airspace intrusions and timestamps |
-| `DELETE` | `/logs` | Flush in-memory incident log |
+- **Small hand-picked sample set:** `backend/test_accuracy.py` tests only **17 hand-picked local images**. It does not measure generalization or mAP on unseen real-world datasets.
+- **Hardcoded analytics endpoint:** `/api/analytics` and `/status` currently return static summary numbers in this version rather than reading live output from `test_accuracy.py`.
+- **Synthetic demo videos:** The `.mp4` files in `test_samples/` are animated from still images by `generate_real_world_videos.py`.
+- **Screen-overlap heuristic:** Anti-spoofing uses COCO `yolov8n.pt` box overlap (`cell phone`, `tv`, `laptop`, `monitor`). It does **not** implement FFT moiré analysis, SHA-256 weight verification, SQLite logging, or webhook/SIEM alerts.
+- **Pretrained model credit:** `drone_yolov8n.pt` (~12.4 MB) metadata references `/cluster/scratch/tsmail/`.
+- **Offline note:** `yolov8n.pt` is loaded by Ultralytics and may download on first run if not already present locally.
+- **In-memory logs & local use:** Logs are stored in a Python list (cleared on restart) and there is no auth; run on `127.0.0.1` for local demos only.
